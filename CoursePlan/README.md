@@ -1,5 +1,39 @@
 # CoursePlan API
 
+[![CoursePlan CI](https://github.com/Mhd-H00/third-semester/actions/workflows/courseplan-ci.yml/badge.svg?branch=main)](https://github.com/Mhd-H00/third-semester/actions/workflows/courseplan-ci.yml)
+
+
+## Continuous Integration & Automation
+
+CoursePlan uses GitHub Actions to automate the software
+build and testing process.
+
+### Automated workflow
+
+- .NET 10 SDK installation
+- Dependency restoration
+- Automated application compilation
+- Unit and integration testing
+- Automatic reporting of results
+
+### Process Optimization
+
+The CI pipeline uses path-based filtering to prevent
+unnecessary executions when unrelated projects in the
+repository are modified.
+
+This reduces unnecessary resource consumption and
+improves the efficiency of the development workflow.
+
+### Initial CI Results
+
+- Execution time: 36 seconds
+- Total tests: 16
+- Passed tests: 16
+- Failed tests: 0
+- Build warnings: 0
+- Build errors: 0
+
 ## 1. Project Overview
 
 CoursePlan is a REST API for managing courses and course registrations. This project was developed as part of my Advanced Backend Programming exam at Gokstad Akademiet.
