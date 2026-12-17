@@ -1,0 +1,13 @@
+bin/
+obj/
+.vs/
+.idea/
+.vscode/
+.ai/
+TestResults/
+.env
+.env.*
+*.user
+*.suo
+*.pfx
+appsettings.Local.json

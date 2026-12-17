@@ -1,0 +1,47 @@
+@page "/game-night"
+@using KafeTerningkast.Services
+@inject GameNightState GameNightState
+
+<h1>My Game Night</h1>
+
+<p>Games selected: @GameNightState.GameCount</p>
+
+@if (GameNightState.GameCount == 0)
+{
+    <p>No games have been selected yet.</p>
+
+    <a href="/games" class="btn btn-primary">
+        Browse Games
+    </a>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var game in GameNightState.SelectedGames)
+        {
+            <div class="col-12 col-md-6 col-lg-4" @key="game.Id">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h3 class="card-title">@game.Name</h3>
+
+                        <p>Category: @game.Category</p>
+                        <p>Players: @game.MinPlayers - @game.MaxPlayers</p>
+                        <p>Playtime: @game.PlayTimeMinutes minutes</p>
+
+                        <button class="btn btn-danger"
+                                @onclick="() => RemoveGame(game.Id)">
+                            Remove
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private void RemoveGame(int gameId)
+    {
+        GameNightState.RemoveGame(gameId);
+    }
+}

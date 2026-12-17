@@ -1,0 +1,11 @@
+
+# Build output
+bin/
+obj/
+
+/packages/
+
+# JetBrains Rider settings
+.idea/
+riderModule.iml
+/_ReSharper.Caches/

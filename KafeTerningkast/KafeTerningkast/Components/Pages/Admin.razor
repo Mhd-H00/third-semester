@@ -1,0 +1,286 @@
+@using System.Net
+@page "/admin"
+@rendermode InteractiveServer
+@using KafeTerningkast.Models
+@using KafeTerningkast.Services
+@inject GameApiService GameApiService
+
+<PageTitle>Admin - KafeTerningkast</PageTitle>
+
+<h1>Manage Board Games</h1>
+<p>Add, edit, and delete games using the REST API.</p>
+
+@if (isLoading)
+{
+    <p>Loading games...</p>
+}
+else
+{
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert alert-danger" role="alert">
+            @errorMessage
+        </div>
+
+        <button type="button" class="btn btn-secondary mb-3"
+                @onclick="LoadGames">
+            Try Again
+        </button>
+    }
+
+    @if (!string.IsNullOrEmpty(successMessage))
+    {
+        <div class="alert alert-success" role="status">
+            @successMessage
+        </div>
+    }
+
+    <h2>Game List</h2>
+
+    @if (games.Count == 0)
+    {
+        <p>No games found.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Players</th>
+                        <th>Category</th>
+                        <th>Rating</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var game in games)
+                    {
+                        <tr @key="game.Id">
+                            <td>@game.Name</td>
+                            <td>@game.MinPlayers - @game.MaxPlayers</td>
+                            <td>@game.Category</td>
+                            <td>@game.Rating / 6</td>
+                            <td>
+                                <button type="button"
+                                        class="btn btn-primary btn-sm me-2"
+                                        @onclick="() => EditGame(game)">
+                                    Edit
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-danger btn-sm"
+                                        @onclick="() => DeleteGame(game.Id)">
+                                    Delete
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <h2 class="mt-4">@(isEditing ? "Edit Game" : "Add New Game")</h2>
+
+    <EditForm Model="@editingGame"
+              OnValidSubmit="SaveGame"
+              FormName="game-admin-form"
+              @key="editingGame">
+
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label class="form-label">Game name</label>
+            <InputText class="form-control"
+                       @bind-Value="editingGame.Name" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Minimum players</label>
+            <InputNumber class="form-control"
+                         @bind-Value="editingGame.MinPlayers" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Maximum players</label>
+            <InputNumber class="form-control"
+                         @bind-Value="editingGame.MaxPlayers" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Playtime in minutes</label>
+            <InputNumber class="form-control"
+                         @bind-Value="editingGame.PlayTimeMinutes" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Category</label>
+            <InputText class="form-control"
+                       @bind-Value="editingGame.Category" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Rating (1–6)</label>
+            <InputNumber class="form-control"
+                         @bind-Value="editingGame.Rating" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Description</label>
+            <InputTextArea class="form-control"
+                           @bind-Value="editingGame.Description" />
+        </div>
+
+        <button type="submit"
+                class="btn btn-success"
+                disabled="@isSaving">
+            @(isSaving ? "Saving..." : isEditing ? "Save Changes" : "Add Game")
+        </button>
+
+        @if (isEditing)
+        {
+            <button type="button"
+                    class="btn btn-secondary ms-2"
+                    @onclick="CancelEdit">
+                Cancel
+            </button>
+        }
+    </EditForm>
+}
+
+@code {
+    private List<BoardGame> games = new();
+    private BoardGame editingGame = new();
+
+    private bool isLoading = true;
+    private bool isSaving;
+    private bool isEditing;
+
+    private string errorMessage = "";
+    private string successMessage = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadGames();
+    }
+
+    private async Task LoadGames()
+    {
+        isLoading = true;
+        errorMessage = "";
+
+        try
+        {
+            games = await GameApiService.GetAllGamesAsync();
+        }
+        catch (Exception)
+        {
+            errorMessage = "Could not load games. Please try again.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void EditGame(BoardGame game)
+    {
+        editingGame = new BoardGame
+        {
+            Id = game.Id,
+            Name = game.Name,
+            MinPlayers = game.MinPlayers,
+            MaxPlayers = game.MaxPlayers,
+            PlayTimeMinutes = game.PlayTimeMinutes,
+            Category = game.Category,
+            Rating = game.Rating,
+            Description = game.Description
+        };
+
+        isEditing = true;
+        errorMessage = "";
+        successMessage = "";
+    }
+
+    private async Task SaveGame()
+    {
+        if (isSaving)
+        {
+            return;
+        }
+
+        isSaving = true;
+        errorMessage = "";
+        successMessage = "";
+
+        try
+        {
+            if (isEditing)
+            {
+                await GameApiService.UpdateGameAsync(
+                    editingGame.Id, editingGame);
+
+                successMessage = "Game updated successfully!";
+            }
+            else
+            {
+                await GameApiService.AddGameAsync(editingGame);
+
+                successMessage = "Game added successfully!";
+            }
+
+            CancelEdit();
+            await LoadGames();
+        }
+        catch (HttpRequestException ex)
+            when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            errorMessage = "This game no longer exists. Refresh the list.";
+        }
+        catch (Exception)
+        {
+            errorMessage = "Could not save the game. Please try again.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task DeleteGame(int id)
+    {
+        errorMessage = "";
+        successMessage = "";
+
+        try
+        {
+            await GameApiService.DeleteGameAsync(id);
+
+            if (isEditing && editingGame.Id == id)
+            {
+                CancelEdit();
+            }
+
+            successMessage = "Game deleted successfully!";
+            await LoadGames();
+        }
+        catch (HttpRequestException ex)
+            when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            errorMessage = "This game was not found. Refresh the list.";
+        }
+        catch (Exception)
+        {
+            errorMessage = "Could not delete the game. Please try again.";
+        }
+    }
+
+    private void CancelEdit()
+    {
+        editingGame = new BoardGame();
+        isEditing = false;
+    }
+}

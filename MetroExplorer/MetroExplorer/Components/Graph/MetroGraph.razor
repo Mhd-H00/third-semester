@@ -1,0 +1,185 @@
+
+@using Microsoft.AspNetCore.Components
+
+<div class="card mb-4">
+
+    <div class="card-body">
+
+        <h4>@Title</h4>
+
+        <p>
+            The numbers show the order
+            in which stations were visited.
+        </p>
+
+        <svg viewBox="0 0 900 450"
+             width="100%"
+             xmlns="http://www.w3.org/2000/svg"
+             role="img"
+             aria-label="@Title">
+
+            <!-- Draw connections between stations -->
+
+            @foreach (var edge in connections)
+            {
+                var from = stations[edge.From];
+                var to = stations[edge.To];
+
+                <line x1="@from.X"
+                      y1="@from.Y"
+                      x2="@to.X"
+                      y2="@to.Y"
+                      stroke="#94a3b8"
+                      stroke-width="3" />
+            }
+
+            <!-- Draw stations -->
+
+            @foreach (var station in stations)
+            {
+                var node = station.Value;
+
+                int visitIndex =
+                    VisitOrder.IndexOf(station.Key);
+
+                bool visited = visitIndex >= 0;
+
+                string fillColor = visited
+                    ? "#15803d"
+                    : "#cbd5e1";
+
+                <g>
+
+                    <!-- Station circle -->
+
+                    <circle cx="@node.X"
+                            cy="@node.Y"
+                            r="20"
+                            fill="@fillColor"
+                            stroke="#475569"
+                            stroke-width="1.5" />
+
+                    <!-- Visit number -->
+
+                    @if (visited)
+                    {
+                        <svg:text x="@node.X"
+                              y="@(node.Y + 5)"
+                              text-anchor="middle"
+                              fill="white"
+                              font-size="14"
+                              font-weight="bold">
+
+                            @(visitIndex + 1)
+
+                        </svg:text>
+                    }
+
+                    <!-- Station name -->
+
+                    <svg:text x="@node.X"
+                          y="@(node.Y + 38)"
+                          text-anchor="middle"
+                          fill="currentColor"
+                          font-size="12">
+
+                        @station.Key
+
+                    </svg:text>
+
+                </g>
+            }
+
+        </svg>
+
+        <div class="d-flex gap-4 mt-2">
+
+            <div>
+                <span style="color: #15803d">
+                    ●
+                </span>
+                Visited station
+            </div>
+
+            <div>
+                <span style="color: #94a3b8">
+                    ●
+                </span>
+                Not visited
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@code {
+
+    // Title displayed above the graph
+
+    [Parameter]
+    public string Title { get; set; } = "Metro Graph";
+
+
+    // Traversal order provided by BFS or DFS
+
+    [Parameter]
+    public List<string> VisitOrder { get; set; } = new();
+
+
+    // Position of a station on the screen
+
+    private record StationNode(int X, int Y);
+
+
+    // Stations and their positions in the graph
+
+    private readonly Dictionary<string, StationNode> stations =
+        new()
+        {
+            ["Majorstuen"] = new(85, 100),
+
+            ["Nationaltheatret"] = new(235, 100),
+
+            ["Stortinget"] = new(385, 100),
+
+            ["Jernbanetorget"] = new(535, 100),
+
+            ["Grønland"] = new(685, 100),
+
+            ["Tøyen"] = new(815, 100),
+
+            ["Blindern"] = new(85, 290),
+
+            ["Forskningsparken"] = new(300, 290),
+
+            ["Ullevål stadion"] = new(515, 290),
+
+            ["Isolated station"] = new(750, 350)
+        };
+
+
+    // Connections between stations
+
+    private readonly (string From, string To)[]
+        connections =
+        {
+            ("Majorstuen", "Nationaltheatret"),
+
+            ("Nationaltheatret", "Stortinget"),
+
+            ("Stortinget", "Jernbanetorget"),
+
+            ("Jernbanetorget", "Grønland"),
+
+            ("Grønland", "Tøyen"),
+
+            ("Majorstuen", "Blindern"),
+
+            ("Blindern", "Forskningsparken"),
+
+            ("Forskningsparken", "Ullevål stadion")
+        };
+
+}

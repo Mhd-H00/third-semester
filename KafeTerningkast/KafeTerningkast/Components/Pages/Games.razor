@@ -1,0 +1,186 @@
+@page "/games"
+@using KafeTerningkast.Models
+@using KafeTerningkast.Services
+@using KafeTerningkast.Components.Shared
+@inject GameApiService GameApiService
+@inject GameNightState GameNightState
+
+<h1>Game Library</h1>
+
+<p>Explore our collection of board games.</p>
+
+<!-- Search field -->
+<div class="mb-3">
+    <label for="gameSearch" class="form-label">
+        Search games:
+    </label>
+
+    <input id="gameSearch"
+           type="text"
+           class="form-control"
+           placeholder="Enter game name..."
+           @bind="searchText"
+           @bind:event="oninput" />
+</div>    
+    
+    <div class="mb-3">
+        <label for="playerFilter" class="form-label">
+            Number of players:
+        </label>
+
+        <input id="playerFilter"
+               type="number"
+               class="form-control"
+               min="1"
+               placeholder="All player counts"
+               @bind="playerCount"
+               @bind:event="oninput" />
+    
+    </div>
+
+
+<!-- Number of matching games -->
+<p>Number of matching games: @filteredGames.Count()</p>
+
+
+<button class="btn btn-primary mb-3"
+        @onclick="RollDice"
+        disabled="@(!filteredGames.Any())">
+    Roll the Dice
+</button>
+
+@if (!string.IsNullOrEmpty(confirmationMessage))
+{
+    <div class="alert alert-success" role="status">
+        @confirmationMessage
+    </div>
+}
+
+
+
+<!-- Display games or an empty message -->
+
+@if (isLoading)
+{
+    <p>Loading games...</p>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger" role="alert">
+        @errorMessage
+    </div>
+
+    <button class="btn btn-secondary" @onclick="LoadGames">
+        Try Again
+    </button>
+}
+else if (!filteredGames.Any())
+{
+    <p>No games found. Try another search.</p>
+}
+else
+{
+
+    <div class="row g-3">
+
+        @foreach (var game in filteredGames)
+        {
+            <div class="col-12 col-md-6 col-lg-4" @key="game.Id">
+                <div class="h-100 @(selectedGameId == game.Id
+                                      ? "border border-3 border-success rounded"
+                                      : "")">
+
+                    <GameCard Game="game"
+                              OnAddToGameNight="HandleAddToGameNight" />
+
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<BoardGame> games = new();
+    
+    private bool isLoading = true;
+    
+    private string errorMessage = "";
+
+    private string searchText = "";
+    
+    private int? playerCount;
+
+    private int? selectedGameId;
+
+    private IEnumerable<BoardGame> filteredGames =>
+        games.Where(game =>
+            game.Name.Contains(
+                searchText,
+                StringComparison.OrdinalIgnoreCase)
+
+            &&
+            (!playerCount.HasValue ||
+             (game.MinPlayers <= playerCount.Value &&
+              playerCount.Value <= game.MaxPlayers)));
+
+    private void RollDice()
+    {
+        var matches = filteredGames.ToList();
+
+        if (matches.Count == 0)
+        {
+            selectedGameId = null;
+            return;
+            
+        }
+        
+        int randomIndex = Random.Shared.Next(matches.Count);
+        
+        selectedGameId = matches[randomIndex].Id;
+
+    }
+    
+    private string confirmationMessage = "";
+
+    private void HandleAddToGameNight(BoardGame game)
+    {
+        bool added = GameNightState.AddGame(game);
+
+        if (added)
+        {
+            confirmationMessage = $"{game.Name} was added to Game Night!";
+        }
+        else
+        {
+            confirmationMessage = $"{game.Name} is already in Game Night!";
+        }
+    }
+
+    
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadGames();
+    }
+
+    private async Task LoadGames()
+    {
+        isLoading = true;
+        errorMessage = "";
+
+        try
+        {
+            games = await GameApiService.GetAllGamesAsync();
+        }
+        catch (Exception)
+        {
+            errorMessage = "Could not load games from the API.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+
+
+}

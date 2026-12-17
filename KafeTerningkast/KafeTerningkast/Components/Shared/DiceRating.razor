@@ -1,0 +1,37 @@
+<div class="d-flex align-items-center gap-2">
+    @for (int rating = 1; rating <= 6; rating++)
+    {
+        int currentRating = rating;
+
+        <button type="button"
+                class="btn @(currentRating <= DisplayValue ? "btn-warning" : "btn-outline-secondary")"
+                disabled="@ReadOnly"
+                aria-label="Rate @currentRating out of 6"
+                @onclick="() => SelectRating(currentRating)">
+            @currentRating
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int Value { get; set; }
+
+    [Parameter]
+    public EventCallback<int> ValueChanged { get; set; }
+
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    private int DisplayValue => Math.Clamp(Value, 1, 6);
+
+    private async Task SelectRating(int rating)
+    {
+        if (ReadOnly)
+        {
+            return;
+        }
+
+        await ValueChanged.InvokeAsync(rating);
+    }
+}

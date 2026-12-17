@@ -1,0 +1,239 @@
+@baseUrl = https://localhost:7002
+@password = CoursePlan123!
+@participantToken = REPLACE_WITH_PARTICIPANT_TOKEN
+@instructorToken = REPLACE_WITH_INSTRUCTOR_TOKEN
+@adminToken = REPLACE_WITH_ADMIN_TOKEN
+@courseId = REPLACE_WITH_COURSE_ID
+@registrationId = REPLACE_WITH_REGISTRATION_ID
+@participantId = REPLACE_WITH_PARTICIPANT_ID
+
+### 01 - Health Check
+
+GET {{baseUrl}}/health
+Accept: text/plain
+
+
+### 02 - Register a New Participant
+
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "newparticipant@example.com",
+  "password": "{{password}}",
+  "displayName": "New Participant"
+}
+
+
+### 03 - Login as Participant
+
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "nora@example.com",
+  "password": "{{password}}"
+}
+
+
+### 04 - Login as Instructor
+
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "ida@example.com",
+  "password": "{{password}}"
+}
+
+
+### 05 - Login as Administrator
+
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "{{password}}"
+}
+
+
+### 06 - Get Published Upcoming Courses
+
+GET {{baseUrl}}/api/courses
+Accept: application/json
+
+
+### 07 - Get Course Details
+
+GET {{baseUrl}}/api/courses/{{courseId}}
+Accept: application/json
+
+
+### 08 - Create a Course
+
+POST {{baseUrl}}/api/courses
+Authorization: Bearer {{instructorToken}}
+Content-Type: application/json
+
+{
+  "courseCode": "HTTP-101",
+  "title": "Introduction to Web APIs",
+  "description": "Learn how to develop and use web APIs.",
+  "location": "Kristiansand",
+  "startsAtUtc": "2027-01-20T09:00:00Z",
+  "endsAtUtc": "2027-01-20T13:00:00Z",
+  "registrationDeadlineUtc": "2027-01-19T23:00:00Z",
+  "capacity": 10,
+  "status": 1
+}
+
+
+### 09 - Update a Course
+
+PUT {{baseUrl}}/api/courses/{{courseId}}
+Authorization: Bearer {{instructorToken}}
+Content-Type: application/json
+
+{
+  "courseCode": "HTTP-101",
+  "title": "Introduction to Web APIs - Updated",
+  "description": "Updated course description.",
+  "location": "Kristiansand",
+  "startsAtUtc": "2027-01-20T09:00:00Z",
+  "endsAtUtc": "2027-01-20T14:00:00Z",
+  "registrationDeadlineUtc": "2027-01-19T23:00:00Z",
+  "capacity": 15,
+  "status": 1
+}
+
+
+### 10 - Register for a Course
+
+POST {{baseUrl}}/api/courses/{{courseId}}/registrations
+Authorization: Bearer {{participantToken}}
+
+
+### 11 - Get My Registrations
+
+GET {{baseUrl}}/api/registrations/mine
+Authorization: Bearer {{participantToken}}
+Accept: application/json
+
+
+### 12 - Cancel My Registration
+
+DELETE {{baseUrl}}/api/registrations/{{registrationId}}
+Authorization: Bearer {{participantToken}}
+
+
+### 13 - Delete a Course
+
+DELETE {{baseUrl}}/api/courses/{{courseId}}
+Authorization: Bearer {{instructorToken}}
+
+
+### 14 - Administrator Get All Users
+
+GET {{baseUrl}}/api/admin/users
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+
+### 15 - Administrator Get All Courses
+
+GET {{baseUrl}}/api/admin/courses
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+
+### 16 - Administrator Get Course Registrations
+
+GET {{baseUrl}}/api/admin/courses/{{courseId}}/registrations
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+
+### 17 - Administrator Manual Registration
+
+POST {{baseUrl}}/api/admin/courses/{{courseId}}/registrations
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "participantUserId": "{{participantId}}",
+  "overrideReason": "Participant contacted the administration."
+}
+
+
+### 18 - Administrator Cancel Registration
+
+DELETE {{baseUrl}}/api/admin/registrations/{{registrationId}}
+Authorization: Bearer {{adminToken}}
+
+
+### 19 - Administrator Export Participants to Excel
+
+GET {{baseUrl}}/api/admin/courses/{{courseId}}/export
+Authorization: Bearer {{adminToken}}
+Accept: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+
+### 20 - Authentication Error - Expected 401
+
+GET {{baseUrl}}/api/registrations/mine
+Accept: application/json
+
+
+### 21 - Authorization Error - Expected 403
+
+GET {{baseUrl}}/api/admin/users
+Authorization: Bearer {{participantToken}}
+Accept: application/json
+
+
+### 22 - Registration Validation Error - Expected 400
+
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "invalid-email",
+  "password": "123",
+  "displayName": ""
+}
+
+
+### 23 - Invalid Course Capacity - Expected 400
+
+POST {{baseUrl}}/api/courses
+Authorization: Bearer {{instructorToken}}
+Content-Type: application/json
+
+{
+  "courseCode": "INVALID-101",
+  "title": "Invalid Course",
+  "description": "Course validation example.",
+  "location": "Kristiansand",
+  "startsAtUtc": "2027-01-20T09:00:00Z",
+  "endsAtUtc": "2027-01-20T13:00:00Z",
+  "capacity": 0,
+  "status": 1
+}
+
+
+### 24 - Course Not Found - Expected 404
+
+GET {{baseUrl}}/api/courses/00000000-0000-0000-0000-000000000000
+Accept: application/json
+
+
+### 25 - Invalid Login - Expected 401
+
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "nora@example.com",
+  "password": "WrongPassword123!"
+}

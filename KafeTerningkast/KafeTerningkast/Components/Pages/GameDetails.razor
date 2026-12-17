@@ -1,0 +1,206 @@
+
+@page "/games/{Id:int}"
+@using KafeTerningkast.Models
+@using KafeTerningkast.Services
+@using KafeTerningkast.Components.Shared
+@inject GameApiService GameApiService
+@inject GameNightState GameNightState
+@inject NavigationManager Navigation
+
+<PageTitle>Game Details - KafeTerningkast</PageTitle>
+
+<h1>Game Details</h1>
+
+@if (isLoading)
+{
+    <p>Loading game details...</p>
+}
+else if (!string.IsNullOrEmpty(errorMessage) && game == null)
+{
+    <div class="alert alert-danger" role="alert">
+        @errorMessage
+    </div>
+
+    <button class="btn btn-secondary" @onclick="LoadGameAsync">
+        Try Again
+    </button>
+}
+else if (game == null)
+{
+    <p>Sorry, we could not find this game.</p>
+
+    <a href="/games">Back to Game Library</a>
+}
+else
+{
+    <div class="card">
+        <div class="card-body">
+
+            <h2>@game.Name</h2>
+
+            <p><strong>Category:</strong> @game.Category</p>
+            <p>
+                <strong>Players:</strong>
+                @game.MinPlayers - @game.MaxPlayers
+            </p>
+            <p>
+                <strong>Playtime:</strong>
+                @game.PlayTimeMinutes minutes
+            </p>
+            <p><strong>Description:</strong> @game.Description</p>
+
+            <h3>Dice Rating</h3>
+
+            <DiceRating Value="@currentRating"
+                        ValueChanged="UpdateRatingAsync"
+                        ReadOnly="@isSaving" />
+
+            <p>Selected rating: @currentRating / 6</p>
+
+            @if (isSaving)
+            {
+                <p>Saving rating...</p>
+            }
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-danger" role="alert">
+                    @errorMessage
+                </div>
+            }
+
+            <button type="button"
+                    class="btn btn-success mt-3"
+                    @onclick="AddToGameNight">
+                Add to Game Night
+            </button>
+
+            @if (!string.IsNullOrEmpty(confirmationMessage))
+            {
+                <div class="alert alert-info mt-3" role="status">
+                    @confirmationMessage
+                </div>
+            }
+
+            <button type="button"
+                    class="btn btn-secondary mt-3 ms-2"
+                    @onclick="GoBack">
+                Back to Game Library
+            </button>
+
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private BoardGame? game;
+    private int currentRating;
+
+    private bool isLoading = true;
+    private bool isSaving;
+
+    private string errorMessage = "";
+    private string confirmationMessage = "";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadGameAsync();
+    }
+
+    private async Task LoadGameAsync()
+    {
+        isLoading = true;
+        errorMessage = "";
+        confirmationMessage = "";
+        game = null;
+
+        try
+        {
+            game = await GameApiService.GetGameByIdAsync(Id);
+
+            if (game != null)
+            {
+                currentRating = game.Rating;
+            }
+        }
+        catch (Exception)
+        {
+            errorMessage = "Could not load game details from the API.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task UpdateRatingAsync(int rating)
+    {
+        if (game == null || isSaving)
+        {
+            return;
+        }
+
+        isSaving = true;
+        errorMessage = "";
+
+        var updatedGame = new BoardGame
+        {
+            Id = game.Id,
+            Name = game.Name,
+            MinPlayers = game.MinPlayers,
+            MaxPlayers = game.MaxPlayers,
+            PlayTimeMinutes = game.PlayTimeMinutes,
+            Category = game.Category,
+            Rating = rating,
+            Description = game.Description
+        };
+
+        try
+        {
+            await GameApiService.UpdateGameAsync(game.Id, updatedGame);
+
+            currentRating = rating;
+            game.Rating = rating;
+        }
+        catch (HttpRequestException ex)
+            when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            errorMessage = "This game no longer exists.";
+        }
+        catch (Exception)
+        {
+            errorMessage = "Could not save the rating. Please try again.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void AddToGameNight()
+    {
+        if (game == null)
+        {
+            return;
+        }
+
+        bool added = GameNightState.AddGame(game);
+
+        if (added)
+        {
+            confirmationMessage = $"{game.Name} was added to Game Night!";
+        }
+        else
+        {
+            confirmationMessage = $"{game.Name} is already in Game Night!";
+        }
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/games");
+    }
+}

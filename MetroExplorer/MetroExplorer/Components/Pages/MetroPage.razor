@@ -1,0 +1,214 @@
+
+@page "/"
+@rendermode InteractiveServer
+@using MetroExplorer.Components.Graph
+
+<PageTitle>Metro Explorer</PageTitle>
+
+<div class="container mt-4">
+
+    <h1>Oslo Metro Explorer</h1>
+
+    <p>
+        Explore the metro network using
+        BFS and DFS graph algorithms.
+    </p>
+
+    <hr />
+
+    <h3>Select stations</h3>
+
+    <!-- Starting station -->
+
+    <div class="mb-3">
+
+        <label class="form-label">
+            Starting station
+        </label>
+
+        <select class="form-select"
+                @bind="startStation"
+                @bind:after="RunAlgorithms">
+
+            @foreach (string station in stations)
+            {
+                <option value="@station">
+                    @station
+                </option>
+            }
+
+        </select>
+
+    </div>
+
+    <!-- Destination station -->
+
+    <div class="mb-3">
+
+        <label class="form-label">
+            Destination
+        </label>
+
+        <select class="form-select"
+                @bind="targetStation"
+                @bind:after="RunAlgorithms">
+
+            @foreach (string station in stations)
+            {
+                <option value="@station">
+                    @station
+                </option>
+            }
+
+        </select>
+
+    </div>
+
+    <!-- Run button -->
+
+    <button class="btn btn-primary"
+            @onclick="RunAlgorithms">
+
+        Run BFS and DFS
+
+    </button>
+
+    <!-- Results -->
+
+    @if (hasResult)
+    {
+        <hr />
+
+        <h3>Results</h3>
+        
+        
+        <!-- Visual BFS and DFS graphs -->
+
+        <h3 class="mt-4">
+            Visual Graph Comparison
+        </h3>
+
+        <MetroGraph Title="BFS Traversal"
+                    VisitOrder="@bfsOrder" />
+
+        <MetroGraph Title="Recursive DFS Traversal"
+                    VisitOrder="@recursiveOrder" />
+
+        <!-- Assignment 4: BFS -->
+
+        <div class="card mb-3">
+
+            <div class="card-body">
+
+                <h4>Assignment 4: BFS</h4>
+
+                <p>
+                    BFS visits stations level by level.
+                </p>
+
+                <strong>Visit order:</strong>
+
+                <p>
+                    @string.Join(" -> ", bfsOrder)
+                </p>
+
+                <strong>Shortest stops:</strong>
+
+                <p>
+                    @if (shortestStops >= 0)
+                    {
+                        @shortestStops
+                    }
+                    else
+                    {
+                        <span>No route found</span>
+                    }
+                </p>
+
+            </div>
+
+        </div>
+
+        <!-- Assignment 5: Recursive DFS -->
+
+        <div class="card mb-3">
+
+            <div class="card-body">
+
+                <h4>Assignment 5: Recursive DFS</h4>
+
+                <p>
+                    Recursive DFS explores one branch
+                    before moving to another branch.
+                </p>
+
+                <strong>Visit order:</strong>
+
+                <p>
+                    @string.Join(" -> ", recursiveOrder)
+                </p>
+
+            </div>
+
+        </div>
+
+        <!-- Assignment 5: Iterative DFS -->
+
+        <div class="card mb-3">
+
+            <div class="card-body">
+
+                <h4>Assignment 5: Iterative DFS</h4>
+
+                <p>
+                    Iterative DFS uses a Stack
+                    instead of recursion.
+                </p>
+
+                <strong>Visit order:</strong>
+
+                <p>
+                    @string.Join(" -> ", iterativeOrder)
+                </p>
+
+            </div>
+
+        </div>
+
+        <!-- Route check -->
+
+        <div class="card mb-3">
+
+            <div class="card-body">
+
+                <h4>Route check</h4>
+
+                <p>
+                    From: @startStation
+                </p>
+
+                <p>
+                    To: @targetStation
+                </p>
+
+                @if (routeExists)
+                {
+                    <p class="text-success">
+                        A route exists between
+                        these stations.
+                    </p>
+                }
+                else
+                {
+                    <p class="text-danger">
+                        No route exists between
+                        these stations.
+                    </p>
+                }
+
+            </div>
+
+        </div>
+    }
+
+</div>
